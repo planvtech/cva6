@@ -24,10 +24,21 @@ if {$::env(BOARD) eq "genesys2"} {
       add_files -fileset constrs_1 -norecurse constraints/vc707.xdc
 } elseif {$::env(BOARD) eq "nexys_video"} {
       add_files -fileset constrs_1 -norecurse constraints/nexys_video.xdc
+} elseif {$::env(BOARD) eq "kr260"} {
+      add_files -fileset constrs_1 -norecurse constraints/kr260.xdc
 } else {
       exit 1
 }
 
+if {$::env(BOARD) eq "kr260"} {
+read_ip { \
+      "xilinx/xlnx_axi_dwidth_converter/xlnx_axi_dwidth_converter.srcs/sources_1/ip/xlnx_axi_dwidth_converter/xlnx_axi_dwidth_converter.xci" \
+      "xilinx/xlnx_axi_gpio/xlnx_axi_gpio.srcs/sources_1/ip/xlnx_axi_gpio/xlnx_axi_gpio.xci" \
+}
+source xilinx/xlnx_kr260_ps/tcl/bd.tcl
+kr260_ps_board
+kr260_ps_bd xlnx_kr260_ps [expr {1000.0 / $::env(CLK_PERIOD_NS)}]
+} else {
 read_ip { \
       "xilinx/xlnx_mig_7_ddr3/xlnx_mig_7_ddr3.srcs/sources_1/ip/xlnx_mig_7_ddr3/xlnx_mig_7_ddr3.xci" \
       "xilinx/xlnx_axi_clock_converter/xlnx_axi_clock_converter.srcs/sources_1/ip/xlnx_axi_clock_converter/xlnx_axi_clock_converter.xci" \
@@ -38,6 +49,7 @@ read_ip { \
       "xilinx/xlnx_axi_quad_spi/xlnx_axi_quad_spi.srcs/sources_1/ip/xlnx_axi_quad_spi/xlnx_axi_quad_spi.xci" \
       "xilinx/xlnx_clk_gen/xlnx_clk_gen.srcs/sources_1/ip/xlnx_clk_gen/xlnx_clk_gen.xci" \
       "xilinx/xlnx_dpti_clk/xlnx_dpti_clk.srcs/sources_1/ip/xlnx_dpti_clk/xlnx_dpti_clk.xci" \
+}
 }
 # read_ip xilinx/xlnx_protocol_checker/ip/xlnx_protocol_checker.xci
 
@@ -71,6 +83,10 @@ if {$::env(BOARD) eq "genesys2"} {
 } elseif {$::env(BOARD) eq "nexys_video"} {
       read_verilog -sv {src/nexys_video.svh ../../vendor/pulp-platform/common_cells/include/common_cells/registers.svh}
       set file "src/nexys_video.svh"
+      set registers "../../vendor/pulp-platform/common_cells/include/common_cells/registers.svh"
+} elseif {$::env(BOARD) eq "kr260"} {
+      read_verilog -sv {src/kr260.svh ../../vendor/pulp-platform/common_cells/include/common_cells/registers.svh}
+      set file "src/kr260.svh"
       set registers "../../vendor/pulp-platform/common_cells/include/common_cells/registers.svh"
 } else {
     exit 1
@@ -123,3 +139,9 @@ check_timing                                                              -file 
 report_timing -max_paths 100 -nworst 100 -delay_type max -sort_by slack   -file reports/${project}.timing_WORST_100.rpt
 report_timing -nworst 1 -delay_type max -sort_by group                    -file reports/${project}.timing.rpt
 report_utilization -hierarchical                                          -file reports/${project}.utilization.rpt
+
+# KR260: PS setup for xsdb (scripts/kr260_boot.tcl) and hardware description
+if {$::env(BOARD) eq "kr260"} {
+    kr260_ps_write_psu_init xlnx_kr260_ps work-fpga/psu_init.tcl
+    write_hw_platform -fixed -include_bit -force -file work-fpga/${project}_xilinx.xsa
+}
