@@ -212,6 +212,12 @@ function automatic config_pkg::cva6_cfg_t build_fpga_config(config_pkg::cva6_use
   cfg.NonIdempotentLength = 1024'({ariane_soc::DRAMBase});
 `ifdef KR260
   cfg.CachedRegionLength = 1024'({ariane_soc::DRAMLength});
+  // The core config allows execution from 1 GiB of DRAM; the KR260 has 2 GiB,
+  // and code above 0xC000_0000 (e.g. U-Boot after relocation) would take an
+  // instruction access fault. Same three regions, DRAM at its full length.
+  cfg.NrExecuteRegionRules = unsigned'(3);
+  cfg.ExecuteRegionAddrBase = 1024'({ariane_soc::DRAMBase,   ariane_soc::ROMBase,   ariane_soc::DebugBase});
+  cfg.ExecuteRegionLength   = 1024'({ariane_soc::DRAMLength, ariane_soc::ROMLength, ariane_soc::DebugLength});
 `endif
   return build_config_pkg::build_config(cfg);
 endfunction
