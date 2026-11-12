@@ -97,7 +97,10 @@ set_property -dict { file_type {Verilog Header} is_global_include 1} -objects $f
 
 update_compile_order -fileset sources_1
 
-add_files -fileset constrs_1 -norecurse constraints/$project.xdc
+# KR260: kr260.xdc includes the parts of ariane.xdc that apply (no trst_n or DPTI ports)
+if {$::env(BOARD) ne "kr260"} {
+    add_files -fileset constrs_1 -norecurse constraints/$project.xdc
+}
 
 synth_design -rtl -name rtl_1
 
