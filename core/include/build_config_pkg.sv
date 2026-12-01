@@ -328,9 +328,12 @@ package build_config_pkg;
 
     cfg.MemSubsystem = CVA6Cfg.MemSubsystem;
     cfg.StoreAckOnGrant = (CVA6Cfg.MemSubsystem == config_pkg::MEM_OBI);
-    // Loads take two phases when the MMU registers their address before the
-    // physical phase.
-    cfg.TwoPhaseReq = CVA6Cfg.MmuPresent;
+    // Loads take two phases with a virtually indexed data cache (HPDcache): the
+    // cache is indexed with the virtual address in s0, the physical address
+    // (tag) and the PMP check follow in s1. It does not depend on the MMU,
+    // whose translation is combinational. Without it (OBI) the physical
+    // address and the PMP check are in the request cycle.
+    cfg.TwoPhaseReq = (CVA6Cfg.MemSubsystem != config_pkg::MEM_OBI);
     cfg.NrStoreInFlight = CVA6Cfg.NrStoreInFlight;
 
     cfg.DclsEn = CVA6Cfg.DclsEn;
