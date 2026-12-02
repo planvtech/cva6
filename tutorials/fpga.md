@@ -30,6 +30,10 @@ We currently provide support for the [Genesys 2 board](https://reference.digilen
 
 > The ethernet controller and the corresponding network connection, as well as the SD Card connection and the capability to boot linux are still work in progress and not functional at the moment. Expect some updates soon-ish.
 
+- **AMD Kria KR260**
+
+   Tested on Vivado 2022.2. The Zynq UltraScale+ PS provides the DDR4 memory, the CVA6 clock and reset, and over JTAG it loads programs, OpenSBI/U-Boot and Linux into DDR. Bitstream: `make fpga BOARD=kr260`. Running software (bare metal or Linux), the console and debugging are described in [corev_apu/fpga/kr260/README.md](../corev_apu/fpga/kr260/README.md).
+
 
 ## Programming the Memory Configuration File or bitstream
 
