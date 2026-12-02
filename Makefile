@@ -89,7 +89,8 @@ else ifeq ($(BOARD), nexys_video)
 else ifeq ($(BOARD), kr260)
 	XILINX_PART              := xck26-sfvc784-2LV-c
 	XILINX_BOARD             := xilinx.com:kr260_som:part0:1.1
-	CLK_PERIOD_NS            := 20
+	# CVA6 clock = PS pl_clk0; overridable from the environment (sourceme.sh)
+	CLK_PERIOD_NS            ?= 11
 else
 $(error Unknown board - please specify a supported FPGA board)
 endif
@@ -815,7 +816,7 @@ fpga_filter += $(addprefix $(root-dir), core/cache_subsystem/hpdcache/rtl/src/co
 fpga_filter += $(addprefix $(root-dir), core/cache_subsystem/hpdcache/rtl/src/common/macros/behav/hpdcache_sram_wmask_1rw.sv)
 
 $(addprefix $(root-dir), corev_apu/fpga/src/bootrom/bootrom_$(XLEN).sv):
-	$(MAKE) -C corev_apu/fpga/src/bootrom BOARD=$(BOARD) XLEN=$(XLEN) PLATFORM=$(PLATFORM) bootrom_$(XLEN).sv
+	$(MAKE) -C corev_apu/fpga/src/bootrom BOARD=$(BOARD) XLEN=$(XLEN) PLATFORM=$(PLATFORM) CLK_PERIOD_NS=$(CLK_PERIOD_NS) bootrom_$(XLEN).sv
 
 fpga: $(ariane_pkg) $(src) $(fpga_src) $(uart_src) $(dpti_src) $(src_flist)
 	@echo "[FPGA] Generate sources"
