@@ -120,9 +120,18 @@ report_utilization -hierarchical                                        -file re
 report_cdc                                                              -file reports/$project.cdc.rpt
 report_clock_interaction                                                -file reports/$project.clock_interaction.rpt
 
-# set for RuntimeOptimized implementation
-set_property "steps.place_design.args.directive" "RuntimeOptimized" [get_runs impl_1]
-set_property "steps.route_design.args.directive" "RuntimeOptimized" [get_runs impl_1]
+if {$::env(BOARD) eq "kr260"} {
+    # KR260 runs CVA6 faster than the other boards (CLK_PERIOD_NS 10..12): place
+    # and route for timing instead of runtime, plus physical optimisation.
+    set_property "steps.place_design.args.directive" "ExtraTimingOpt" [get_runs impl_1]
+    set_property "steps.phys_opt_design.is_enabled" true [get_runs impl_1]
+    set_property "steps.phys_opt_design.args.directive" "AggressiveExplore" [get_runs impl_1]
+    set_property "steps.route_design.args.directive" "AggressiveExplore" [get_runs impl_1]
+} else {
+    # set for RuntimeOptimized implementation
+    set_property "steps.place_design.args.directive" "RuntimeOptimized" [get_runs impl_1]
+    set_property "steps.route_design.args.directive" "RuntimeOptimized" [get_runs impl_1]
+}
 
 launch_runs impl_1
 wait_on_run impl_1
@@ -142,6 +151,23 @@ check_timing                                                              -file 
 report_timing -max_paths 100 -nworst 100 -delay_type max -sort_by slack   -file reports/${project}.timing_WORST_100.rpt
 report_timing -nworst 1 -delay_type max -sort_by group                    -file reports/${project}.timing.rpt
 report_utilization -hierarchical                                          -file reports/${project}.utilization.rpt
+
+# KR260: stop on failed timing. Vivado writes a bitstream even with negative
+# slack, and such a design misbehaves on the board. Set KR260_IGNORE_TIMING=1
+# to keep it anyway (for experiments). The Makefile copies nothing to
+# work-fpga when this fails.
+if {$::env(BOARD) eq "kr260"} {
+    set wns [get_property SLACK [get_timing_paths -delay_type max -max_paths 1 -nworst 1]]
+    set whs [get_property SLACK [get_timing_paths -delay_type min -max_paths 1 -nworst 1]]
+    puts "KR260 timing at CLK_PERIOD_NS=$::env(CLK_PERIOD_NS): WNS $wns ns (setup), WHS $whs ns (hold)"
+    if {$wns < 0 || $whs < 0} {
+        if {[info exists ::env(KR260_IGNORE_TIMING)] && $::env(KR260_IGNORE_TIMING) eq "1"} {
+            puts "WARNING: KR260 timing not met; KR260_IGNORE_TIMING=1, continuing"
+        } else {
+            error "KR260 timing not met (WNS $wns ns, WHS $whs ns), see reports/${project}.timing.rpt"
+        }
+    }
+}
 
 # KR260: PS setup for xsdb (scripts/kr260_boot.tcl) and hardware description
 if {$::env(BOARD) eq "kr260"} {

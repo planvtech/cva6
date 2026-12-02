@@ -31,10 +31,22 @@ set_max_delay -datapath_only -from [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_resp/i_s
 set_max_delay -datapath_only -from [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_resp/i_src/req_src_q_reg/C] -to [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_resp/i_dst/req_dst_q_reg/D] 20.000
 set_max_delay -datapath_only -from [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_req/i_dst/ack_dst_q_reg/C] -to [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_req/i_src/ack_src_q_reg/D] 20.000
 
+# The other three directions of the two cdc_2phase crossings, which
+# ariane.xdc leaves out (tck -> clk: request data and req toggle; clk -> tck:
+# response ack). Unconstrained, Vivado times them as synchronous over the
+# closest tck/clk_pl_0 edge pair: 20 ns apart at a 20 ns clock, but only 1 ns
+# at 13 ns (tck edge at 1000 ns, clk edge at 1001 ns), which failed
+# (WNS -2.4 ns). cdc_2phase holds the data stable until the req toggle has
+# gone through the synchroniser, so a bounded datapath delay is enough.
+set_max_delay -datapath_only -from [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_req/i_src/data_src_q_reg*/C] -to [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_req/i_dst/data_dst_q_reg*/D] 20.000
+set_max_delay -datapath_only -from [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_req/i_src/req_src_q_reg/C] -to [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_req/i_dst/req_dst_q_reg/D] 20.000
+set_max_delay -datapath_only -from [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_resp/i_dst/ack_dst_q_reg/C] -to [get_pins i_dmi_jtag/i_dmi_cdc/i_cdc_resp/i_src/ack_src_q_reg/D] 20.000
+
 # set multicycle path on reset, on the FPGA we do not care about the reset anyway
 set_multicycle_path -from [get_pins {i_rstgen_main/i_rstgen_bypass/synch_regs_q_reg[3]/C}] 4
 set_multicycle_path -hold -from [get_pins {i_rstgen_main/i_rstgen_bypass/synch_regs_q_reg[3]/C}] 3
 
-set_property DONT_TOUCH true [get_cells i_cva6_rvfi]
-set_property DONT_TOUCH true [get_cells i_iti]
-set_property DONT_TOUCH true [get_cells i_encapsulator]
+# No DONT_TOUCH on i_cva6_rvfi, i_iti and i_encapsulator (ariane.xdc keeps
+# them for the DPTI trace port): the KR260 has no DPTI, so the trace output
+# is unused and Vivado may remove the chain. Kept, it held the worst paths
+# at 100 MHz (FPU -> i_cva6_rvfi, WNS -3.3 ns).
